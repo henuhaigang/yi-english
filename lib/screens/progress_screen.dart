@@ -33,7 +33,7 @@ class ProgressScreen extends ConsumerWidget {
               .toList();
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -60,9 +60,9 @@ class ProgressScreen extends ConsumerWidget {
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.5,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      childAspectRatio: 1.6,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
       children: [
         _StatCard(
           icon: Icons.menu_book,
@@ -182,25 +182,25 @@ class ProgressScreen extends ConsumerWidget {
   ) {
     final achievements = [
       _AchievementData(
-        icon: '🌟',
+        icon: '1',
         name: '初出茅庐',
         desc: '学会 10 个单词',
         unlocked: stats.masteredWords >= 10,
       ),
       _AchievementData(
-        icon: '⭐',
+        icon: '2',
         name: '小有成就',
         desc: '学会 50 个单词',
         unlocked: stats.masteredWords >= 50,
       ),
       _AchievementData(
-        icon: '👑',
+        icon: '3',
         name: '单词达人',
         desc: '学会 100 个单词',
         unlocked: stats.masteredWords >= 100,
       ),
       _AchievementData(
-        icon: '🔥',
+        icon: '4',
         name: '初试啼声',
         desc: '完成首次测验',
         unlocked: stats.totalWords > 0,
@@ -211,7 +211,7 @@ class ProgressScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '🏆 成就',
+          '成就',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
@@ -254,20 +254,20 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(8),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 28, color: color),
-            const SizedBox(height: 8),
+            Icon(icon, size: 24, color: color),
+            const SizedBox(height: 4),
             Text(
               value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,
                   ),
             ),
-            Text(label, style: TextStyle(color: Colors.grey[600])),
+            Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
           ],
         ),
       ),

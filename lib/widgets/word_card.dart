@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 import '../models/word.dart';
 
 final _themeEmoji = {
-  'animals': '🐾',
-  'colors': '🎨',
-  'fruits': '🍎',
-  'body': '👤',
-  'food': '🍔',
-  'house': '🏠',
-  'school': '📚',
-  'weather': '🌤️',
-  'transport': '🚗',
-  'actions': '🏃',
-  'people': '👨‍👩‍👧',
-  'time': '⏰',
-  'toys': '🧸',
-  'nature': '🌳',
-  'clothes': '👕',
+  'animals': 'A',
+  'colors': 'C',
+  'fruits': 'F',
+  'body': 'B',
+  'food': 'D',
+  'house': 'H',
+  'school': 'S',
+  'weather': 'W',
+  'transport': 'T',
+  'actions': 'X',
+  'people': 'P',
+  'time': 'I',
+  'toys': 'Y',
+  'nature': 'N',
+  'clothes': 'L',
 };
 
 class WordCard extends StatelessWidget {
@@ -72,7 +72,7 @@ class WordCard extends StatelessWidget {
           gradient: isBack
               ? LinearGradient(
                   colors: [
-                    Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
                     Colors.white,
                   ],
                   begin: Alignment.topLeft,
@@ -154,7 +154,7 @@ class WordCard extends StatelessWidget {
               ? Theme.of(context)
                       .colorScheme
                       .primary
-                      .withOpacity(0.15)
+                      .withValues(alpha: 0.15)
               : Colors.transparent,
         ),
       ));

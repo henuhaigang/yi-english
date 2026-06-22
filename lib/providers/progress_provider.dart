@@ -52,3 +52,56 @@ final statsProvider =
     );
   },
 );
+
+class ProgressNotifier extends StateNotifier<Map<String, WordProgress>> {
+  final Box<String> _box;
+
+  ProgressNotifier(this._box) : super({}) {
+    _loadFromBox();
+  }
+
+  void _loadFromBox() {
+    final map = <String, WordProgress>{};
+    for (final entry in _box.toMap().entries) {
+      map[entry.key] = WordProgress.fromJsonString(entry.value);
+    }
+    state = map;
+  }
+
+  void updateWord(String word, {required bool correct}) {
+    final existing = _box.get(word);
+    WordProgress progress;
+    if (existing == null) {
+      progress = WordProgress(word: word).increment(correct: correct);
+    } else {
+      progress = WordProgress.fromJsonString(existing);
+      progress.increment(correct: correct);
+    }
+    _box.put(word, progress.toJsonString());
+    state = {...state, word: progress};
+  }
+
+  void toggleFavorite(String word) {
+    final existing = _box.get(word);
+    WordProgress progress;
+    if (existing == null) {
+      progress = WordProgress(word: word, isFavorite: true);
+    } else {
+      progress = WordProgress.fromJsonString(existing);
+      progress.isFavorite = !progress.isFavorite;
+    }
+    _box.put(word, progress.toJsonString());
+    state = {...state, word: progress};
+  }
+
+  bool isFavorite(String word) {
+    final progress = state[word];
+    return progress?.isFavorite ?? false;
+  }
+}
+
+final progressNotifierProvider =
+    StateNotifierProvider<ProgressNotifier, Map<String, WordProgress>>((ref) {
+  final box = ref.watch(progressBoxProvider);
+  return ProgressNotifier(box);
+});

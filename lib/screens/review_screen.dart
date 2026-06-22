@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive/hive.dart';
 import '../models/word.dart';
 import '../models/progress.dart';
 import '../providers/progress_provider.dart';
@@ -40,8 +39,8 @@ class ReviewScreen extends ConsumerWidget {
                 data: (bank) {
                   return TabBarView(
                     children: [
-                      _buildFavoritesList(context, favorites, bank),
-                      _buildReviewList(context, reviewList, bank),
+                      _buildFavoritesList(context, ref, favorites, bank),
+                      _buildReviewList(context, ref, reviewList, bank),
                     ],
                   );
                 },
@@ -55,8 +54,9 @@ class ReviewScreen extends ConsumerWidget {
 
   Widget _buildFavoritesList(
     BuildContext context,
+    WidgetRef ref,
     List<WordProgress> favorites,
-    dynamic bank,
+    WordBank bank,
   ) {
     if (favorites.isEmpty) {
       return const Center(
@@ -66,7 +66,7 @@ class ReviewScreen extends ConsumerWidget {
             Icon(Icons.favorite_border, size: 64, color: Colors.grey),
             SizedBox(height: 16),
             Text('还没有收藏的单词', style: TextStyle(fontSize: 16)),
-            Text('在闪卡页面点击 ♥ 收藏'),
+            Text('在闪卡页面点击收藏'),
           ],
         ),
       );
@@ -91,8 +91,7 @@ class ReviewScreen extends ConsumerWidget {
             trailing: IconButton(
               icon: const Icon(Icons.favorite, color: Colors.red),
               onPressed: () {
-                fp.isFavorite = false;
-                Hive.box<String>('progress').put(fp.word, fp.toJsonString());
+                ref.read(progressNotifierProvider.notifier).toggleFavorite(fp.word);
               },
             ),
             onTap: () {
@@ -112,8 +111,9 @@ class ReviewScreen extends ConsumerWidget {
 
   Widget _buildReviewList(
     BuildContext context,
+    WidgetRef ref,
     List<WordProgress> reviewList,
-    dynamic bank,
+    WordBank bank,
   ) {
     if (reviewList.isEmpty) {
       return const Center(
@@ -188,7 +188,7 @@ class ReviewScreen extends ConsumerWidget {
                       fontSize: 18,
                     ),
                   ),
-                  subtitle: Text(word?.meaning ?? ''),
+                  subtitle: Text(word?.meaning ?? '未知'),
                   trailing: Text(
                     '错${p.wrongCount}次',
                     style: TextStyle(color: Colors.grey[500]),
@@ -202,12 +202,9 @@ class ReviewScreen extends ConsumerWidget {
     );
   }
 
-  Map<String, Word> _buildWordMap(dynamic bank) {
+  Map<String, Word> _buildWordMap(WordBank bank) {
     final map = <String, Word>{};
-    // bank has allWords which is List<Word>
-    // ignore: avoid_dynamic_calls
-    final words = bank.allWords as List<Word>;
-    for (final w in words) {
+    for (final w in bank.allWords) {
       map[w.word] = w;
     }
     return map;

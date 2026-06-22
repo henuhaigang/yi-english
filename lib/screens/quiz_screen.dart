@@ -1,10 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive/hive.dart';
 import '../models/word.dart';
-import '../models/progress.dart';
 import '../providers/word_provider.dart';
+import '../providers/progress_provider.dart';
 import '../services/tts_service.dart';
 
 enum QuizType { pictureChoice, chineseChoice, listeningChoice, spelling }
@@ -85,7 +84,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final pool = bank.wordsByTheme[correct.theme] ?? bank.allWords;
     final others = pool.where((w) => w.word != correct.word).toList()
       ..shuffle(Random());
-    final options = others.take(count - 1).map((w) => w.word).toList();
+    final need = (count - 1).clamp(0, others.length);
+    final options = others.take(need).map((w) => w.word).toList();
     options.add(correct.word);
     options.shuffle(Random());
     return options;
@@ -98,7 +98,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final pool = bank.wordsByTheme[correct.theme] ?? bank.allWords;
     final others = pool.where((w) => w.word != correct.word).toList()
       ..shuffle(Random());
-    final options = others.take(count - 1).map((w) => w.meaning).toList();
+    final need = (count - 1).clamp(0, others.length);
+    final options = others.take(need).map((w) => w.meaning).toList();
     options.add(correct.meaning);
     options.shuffle(Random());
     return options;
@@ -107,6 +108,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   void _submitAnswer(int index, String selected, String correct) {
     if (_answered) return;
     final isCorrect = selected == correct;
+    final word = _currentWord;
 
     setState(() {
       _selectedAnswer = index;
@@ -119,7 +121,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       _partyController.forward(from: 0);
     }
 
-    _saveProgress(_currentWord!, isCorrect);
+    if (word != null) {
+      _saveProgress(word, isCorrect);
+    }
 
     Future.delayed(const Duration(seconds: 1), () {
       if (mounted) {
@@ -131,21 +135,21 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         if (_currentQuestion < _questions.length &&
             _quizType == QuizType.listeningChoice) {
           _tts.speakWord(_questions[_currentQuestion].word);
+        } else if (_currentQuestion >= _questions.length) {
+          final accuracy = _questions.isEmpty ? 0.0 : _correctCount / _questions.length;
+          if (accuracy >= 0.8 && !_showParty) {
+            _showParty = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _partyController.forward(from: 0);
+            });
+          }
         }
       }
     });
   }
 
   void _saveProgress(Word word, bool correct) {
-    final box = Hive.box<String>('progress');
-    final existing = box.get(word.word);
-    if (existing == null) {
-      box.put(word.word, WordProgress(word: word.word).increment(correct: correct).toJsonString());
-    } else {
-      final p = WordProgress.fromJsonString(existing);
-      p.increment(correct: correct);
-      box.put(word.word, p.toJsonString());
-    }
+    ref.read(progressNotifierProvider.notifier).updateWord(word.word, correct: correct);
   }
 
   @override
@@ -189,7 +193,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               width: double.infinity,
               height: double.infinity,
               child: Center(
-                child: Text('🎉✨🎊', style: TextStyle(fontSize: 60)),
+                child: Text('*', style: TextStyle(fontSize: 60)),
               ),
             ),
           ),
@@ -211,10 +215,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           const SizedBox(height: 24),
           ...QuizType.values.map((type) {
             final labels = {
-              QuizType.pictureChoice: '🖼️ 看图选词',
-              QuizType.chineseChoice: '🇨🇳 看中文选英文',
-              QuizType.listeningChoice: '🔊 听音选词',
-              QuizType.spelling: '✍️ 拼写挑战',
+              QuizType.pictureChoice: '看图选词',
+              QuizType.chineseChoice: '看中文选英文',
+              QuizType.listeningChoice: '听音选词',
+              QuizType.spelling: '拼写挑战',
             };
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -238,7 +242,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           }),
           const SizedBox(height: 24),
           Text(
-            '当前进度: ${_correctCount}/0',
+            _questions.isEmpty ? '准备开始' : '当前进度: $_correctCount/$_currentQuestion',
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ],
@@ -298,10 +302,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Center(
+            child: const Center(
               child: Text(
-                '🐾',
-                style: const TextStyle(fontSize: 48),
+                '?',
+                style: TextStyle(fontSize: 48),
               ),
             ),
           ),
@@ -379,13 +383,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         ? 0.0
         : _correctCount / _questions.length;
 
-    if (accuracy >= 0.8 && !_showParty) {
-      _showParty = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _partyController.forward(from: 0);
-      });
-    }
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -393,7 +390,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              accuracy >= 0.8 ? '🎉 太棒了！' : '💪 继续加油！',
+              accuracy >= 0.8 ? '太棒了！' : '继续加油！',
               style: Theme.of(context).textTheme.headlineLarge,
             ),
             const SizedBox(height: 24),
@@ -416,6 +413,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
                   _questions = [];
                   _currentQuestion = 0;
                   _correctCount = 0;
+                  _showParty = false;
                 });
               },
               child: const Text('再来一次'),
@@ -485,9 +483,10 @@ class _SpellingQuizWidgetState extends State<_SpellingQuizWidget> {
     return result;
   }
 
+  late final List<String> _keyboardLetters = _generateKeyboardLetters();
+
   @override
   Widget build(BuildContext context) {
-    final keyboardLetters = _generateKeyboardLetters();
     final allFilled = _letters.every((l) => l != null);
 
     return Column(
@@ -539,7 +538,7 @@ class _SpellingQuizWidgetState extends State<_SpellingQuizWidget> {
           spacing: 8,
           runSpacing: 8,
           alignment: WrapAlignment.center,
-          children: keyboardLetters.map((letter) {
+          children: _keyboardLetters.map((letter) {
             return SizedBox(
               width: 44,
               height: 44,

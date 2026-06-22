@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive/hive.dart';
 import '../models/word.dart';
-import '../models/progress.dart';
 import '../providers/word_provider.dart';
+import '../providers/progress_provider.dart';
 import '../services/tts_service.dart';
 import '../widgets/word_card.dart';
 import '../widgets/phoneme_bar.dart';
@@ -43,6 +42,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   List<Word> _words = [];
   bool _isAutoPlaying = false;
   Timer? _autoPlayTimer;
+
+  bool _wordsLoaded = false;
 
   @override
   void initState() {
@@ -135,54 +136,38 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
 
 
   void _toggleFavorite(Word word) {
-    final box = Hive.box<String>('progress');
-    final existing = box.get(word.word);
-    if (existing == null) {
-      box.put(word.word, WordProgress(word: word.word, isFavorite: true).toJsonString());
-    } else {
-      final p = WordProgress.fromJsonString(existing);
-      p.isFavorite = !p.isFavorite;
-      box.put(word.word, p.toJsonString());
-    }
-    setState(() {});
+    ref.read(progressNotifierProvider.notifier).toggleFavorite(word.word);
   }
 
   bool _isFavorite(Word word) {
-    final box = Hive.box<String>('progress');
-    final existing = box.get(word.word);
-    if (existing == null) return false;
-    return WordProgress.fromJsonString(existing).isFavorite;
+    return ref.read(progressNotifierProvider.notifier).isFavorite(word.word);
   }
 
   void _markKnown(Word word) {
-    final box = Hive.box<String>('progress');
-    final existing = box.get(word.word);
-    if (existing == null) {
-      box.put(word.word, WordProgress(word: word.word).increment(correct: true).toJsonString());
-    } else {
-      final p = WordProgress.fromJsonString(existing);
-      p.increment(correct: true);
-      box.put(word.word, p.toJsonString());
-    }
+    ref.read(progressNotifierProvider.notifier).updateWord(word.word, correct: true);
     _nextWord();
   }
 
   void _markUnknown(Word word) {
-    final box = Hive.box<String>('progress');
-    final existing = box.get(word.word);
-    if (existing == null) {
-      box.put(word.word, WordProgress(word: word.word).increment(correct: false).toJsonString());
-    } else {
-      final p = WordProgress.fromJsonString(existing);
-      p.increment(correct: false);
-      box.put(word.word, p.toJsonString());
-    }
+    ref.read(progressNotifierProvider.notifier).updateWord(word.word, correct: false);
     _nextWord();
   }
 
   @override
   Widget build(BuildContext context) {
     final bankAsync = ref.watch(wordBankProvider);
+
+    // Load words when word bank is ready
+    bankAsync.whenData((bank) {
+      if (!_wordsLoaded && bank.allWords.isNotEmpty) {
+        _wordsLoaded = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          setState(() {
+            _loadWords();
+          });
+        });
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -196,6 +181,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                 ),
                 onChanged: (v) {
                   setState(() => _searchQuery = v);
+                  _loadWords();
                 },
               )
             : const Text('单词闪卡'),
@@ -221,7 +207,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('加载失败: $e')),
         data: (_) {
-          _loadWords();
           if (_words.isEmpty) {
             return const Center(
               child: Column(
@@ -331,7 +316,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                       _selectedTheme = s ? theme : null;
                       _currentIndex = 0;
                       _selectedPhonemeIndex = null;
+                      _wordsLoaded = false;
                     });
+                    _loadWords();
                   },
                 ),
               );

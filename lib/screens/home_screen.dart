@@ -4,21 +4,21 @@ import '../providers/word_provider.dart';
 import 'flashcard_screen.dart';
 
 const _themeIcons = {
-  'animals': '🐾',
-  'colors': '🎨',
-  'fruits': '🍎',
-  'body': '👤',
-  'food': '🍔',
-  'house': '🏠',
-  'school': '📚',
-  'weather': '🌤️',
-  'transport': '🚗',
-  'actions': '🏃',
-  'people': '👨‍👩‍👧',
-  'time': '⏰',
-  'toys': '🧸',
-  'nature': '🌳',
-  'clothes': '👕',
+  'animals': 'A',
+  'colors': 'C',
+  'fruits': 'F',
+  'body': 'B',
+  'food': 'D',
+  'house': 'H',
+  'school': 'S',
+  'weather': 'W',
+  'transport': 'T',
+  'actions': 'X',
+  'people': 'P',
+  'time': 'I',
+  'toys': 'Y',
+  'nature': 'N',
+  'clothes': 'L',
 };
 
 const _themeNames = {

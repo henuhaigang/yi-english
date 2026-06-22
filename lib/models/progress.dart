@@ -32,6 +32,8 @@ class WordProgress {
     lastReviewed = DateTime.now();
     if (reviewCount >= 10 && accuracy >= 0.8) {
       isMastered = true;
+    } else if (accuracy < 0.5 && reviewCount >= 3) {
+      isMastered = false;
     }
     return this;
   }

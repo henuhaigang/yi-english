@@ -21,7 +21,7 @@ class YiEnglishApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         scaffoldBackgroundColor: const Color(0xFFF0F8FF),
-        fontFamily: 'PingFang SC',
+        fontFamily: 'sans-serif',
         textTheme: const TextTheme(
           headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
           headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
@@ -30,7 +30,7 @@ class YiEnglishApp extends StatelessWidget {
           bodyLarge: TextStyle(fontSize: 20),
           bodyMedium: TextStyle(fontSize: 16),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           elevation: 4,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
@@ -82,9 +82,9 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: _screens[_currentIndex],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
