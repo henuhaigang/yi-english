@@ -251,7 +251,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   }
 
   Widget _buildQuizScreen(BuildContext context) {
-    final word = _currentWord!;
+    final word = _currentWord;
+    if (word == null) return const SizedBox.shrink();
     final progress = (_currentQuestion / _questions.length);
 
     return Padding(
@@ -478,7 +479,7 @@ class _SpellingQuizWidgetState extends State<_SpellingQuizWidget> {
     final extra = 'abcdefghijklmnopqrstuvwxyz'.split('')..shuffle(Random());
     final result = <String>[];
     result.addAll(correct);
-    result.addAll(extra.take(6 - correct.length));
+    result.addAll(extra.take((6 - correct.length).clamp(0, 26)));
     result.shuffle(Random());
     return result;
   }

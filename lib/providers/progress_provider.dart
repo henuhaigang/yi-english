@@ -1,97 +1,83 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/progress.dart';
 
-final progressBoxProvider = Provider<Box<String>>((ref) {
-  return Hive.box<String>('progress');
-});
-
 final allProgressProvider = Provider<Map<String, WordProgress>>((ref) {
-  final box = ref.watch(progressBoxProvider);
-  final map = <String, WordProgress>{};
-  for (final entry in box.toMap().entries) {
-    map[entry.key] = WordProgress.fromJsonString(entry.value);
-  }
-  return map;
+  return ref.watch(progressNotifierProvider);
 });
 
 final favoriteWordsProvider = Provider<List<WordProgress>>((ref) {
-  final box = ref.watch(progressBoxProvider);
-  return box.toMap().entries
-      .map((e) => WordProgress.fromJsonString(e.value))
-      .where((p) => p.isFavorite)
-      .toList();
+  final all = ref.watch(progressNotifierProvider);
+  return all.values.where((p) => p.isFavorite).toList();
 });
 
 final reviewWordsProvider = Provider<List<WordProgress>>((ref) {
-  final box = ref.watch(progressBoxProvider);
-  return box.toMap().entries
-      .map((e) => WordProgress.fromJsonString(e.value))
-      .where((p) => !p.isMastered)
-      .toList()
-    ..sort((a, b) => a.lastReviewed.compareTo(b.lastReviewed));
+  final all = ref.watch(progressNotifierProvider);
+  final list = all.values.where((p) => !p.isMastered).toList();
+  list.sort((a, b) => a.lastReviewed.compareTo(b.lastReviewed));
+  return list;
 });
 
 final wordProgressProvider =
     Provider.family<WordProgress?, String>((ref, String word) {
-  final box = ref.watch(progressBoxProvider);
-  final s = box.get(word);
-  return s != null ? WordProgress.fromJsonString(s) : null;
+  final all = ref.watch(progressNotifierProvider);
+  return all[word];
 });
 
 final statsProvider =
     Provider<({int totalWords, int masteredWords, int reviewWords, int favoriteWords})>(
   (ref) {
-    final box = ref.watch(progressBoxProvider);
-    final all = box.toMap().entries.map((e) => WordProgress.fromJsonString(e.value));
+    final all = ref.watch(progressNotifierProvider);
+    final values = all.values;
     return (
-      totalWords: all.length,
-      masteredWords: all.where((p) => p.isMastered).length,
-      reviewWords: all.where((p) => !p.isMastered).length,
-      favoriteWords: all.where((p) => p.isFavorite).length,
+      totalWords: values.length,
+      masteredWords: values.where((p) => p.isMastered).length,
+      reviewWords: values.where((p) => !p.isMastered).length,
+      favoriteWords: values.where((p) => p.isFavorite).length,
     );
   },
 );
 
 class ProgressNotifier extends StateNotifier<Map<String, WordProgress>> {
-  final Box<String> _box;
-
-  ProgressNotifier(this._box) : super({}) {
-    _loadFromBox();
+  ProgressNotifier() : super({}) {
+    _loadFromHive();
   }
 
-  void _loadFromBox() {
+  void _loadFromHive() {
+    final box = Hive.box<String>('progress');
     final map = <String, WordProgress>{};
-    for (final entry in _box.toMap().entries) {
+    for (final entry in box.toMap().entries) {
       map[entry.key] = WordProgress.fromJsonString(entry.value);
     }
-    state = map;
+    if (map.isNotEmpty) state = map;
+  }
+
+  void _saveToHive(String word, WordProgress progress) {
+    Hive.box<String>('progress').put(word, progress.toJsonString());
   }
 
   void updateWord(String word, {required bool correct}) {
-    final existing = _box.get(word);
-    WordProgress progress;
-    if (existing == null) {
-      progress = WordProgress(word: word).increment(correct: correct);
-    } else {
-      progress = WordProgress.fromJsonString(existing);
-      progress.increment(correct: correct);
-    }
-    _box.put(word, progress.toJsonString());
+    final progress = (state[word] ?? WordProgress(word: word))
+        .increment(correct: correct);
     state = {...state, word: progress};
+    _saveToHive(word, progress);
   }
 
   void toggleFavorite(String word) {
-    final existing = _box.get(word);
-    WordProgress progress;
-    if (existing == null) {
-      progress = WordProgress(word: word, isFavorite: true);
-    } else {
-      progress = WordProgress.fromJsonString(existing);
-      progress.isFavorite = !progress.isFavorite;
-    }
-    _box.put(word, progress.toJsonString());
+    final existing = state[word];
+    final progress = existing != null
+        ? WordProgress(
+            word: existing.word,
+            reviewCount: existing.reviewCount,
+            correctCount: existing.correctCount,
+            wrongCount: existing.wrongCount,
+            isFavorite: !existing.isFavorite,
+            lastReviewed: existing.lastReviewed,
+            isMastered: existing.isMastered,
+          )
+        : WordProgress(word: word, isFavorite: true);
     state = {...state, word: progress};
+    _saveToHive(word, progress);
   }
 
   bool isFavorite(String word) {
@@ -102,6 +88,5 @@ class ProgressNotifier extends StateNotifier<Map<String, WordProgress>> {
 
 final progressNotifierProvider =
     StateNotifierProvider<ProgressNotifier, Map<String, WordProgress>>((ref) {
-  final box = ref.watch(progressBoxProvider);
-  return ProgressNotifier(box);
+  return ProgressNotifier();
 });

@@ -43,8 +43,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   bool _isAutoPlaying = false;
   Timer? _autoPlayTimer;
 
-  bool _wordsLoaded = false;
-
   @override
   void initState() {
     super.initState();
@@ -59,6 +57,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
       parent: _flipController,
       curve: Curves.easeInOut,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadWords());
   }
 
   void _startAutoPlay() {
@@ -156,18 +155,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   @override
   Widget build(BuildContext context) {
     final bankAsync = ref.watch(wordBankProvider);
-
-    // Load words when word bank is ready
-    bankAsync.whenData((bank) {
-      if (!_wordsLoaded && bank.allWords.isNotEmpty) {
-        _wordsLoaded = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          setState(() {
-            _loadWords();
-          });
-        });
-      }
-    });
 
     return Scaffold(
       appBar: AppBar(
@@ -316,7 +303,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                       _selectedTheme = s ? theme : null;
                       _currentIndex = 0;
                       _selectedPhonemeIndex = null;
-                      _wordsLoaded = false;
                     });
                     _loadWords();
                   },
